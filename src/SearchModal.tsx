@@ -59,7 +59,7 @@ export function SearchModal({ open, onClose, go }: SearchModalProps) {
       const v = q.trim();
       if (!v) return;
       const lower = v.toLowerCase();
-      // New-surface keyword shortcuts (PF-6 / MB-6 / PF-4 / MB-5 / MB-4 / MB-2).
+      // New-surface keyword shortcuts (PF-6 / MB-6 / PF-4 / MB-5 / MB-4).
       const surfaceRoute: Record<string, string> = {
         diversity: "#/diversity",
         oracle: "#/oracle",
@@ -69,8 +69,6 @@ export function SearchModal({ open, onClose, go }: SearchModalProps) {
         prover: "#/prover-market",
         provers: "#/prover-market",
         "prover market": "#/prover-market",
-        bridge: "#/bridge",
-        bridges: "#/bridge",
         directory: "#/cluster-directory",
         "cluster directory": "#/cluster-directory",
         policy: "#/wallets",
@@ -113,7 +111,7 @@ export function SearchModal({ open, onClose, go }: SearchModalProps) {
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Block height · C-0 · mono1… · tx hash · oracle · prover · bridge · diversity"
+            placeholder="Block height · C-0 · mono1… · tx hash · oracle · prover · diversity"
             className="ms-searchmodal__input"
             autoComplete="off"
             spellCheck={false}
@@ -175,15 +173,6 @@ export function SearchModal({ open, onClose, go }: SearchModalProps) {
             }}
           >
             provers
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              go("#/bridge");
-              onClose();
-            }}
-          >
-            bridge
           </button>
         </div>
       </div>

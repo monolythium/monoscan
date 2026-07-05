@@ -23,7 +23,6 @@ function promptCategory(query: string): SampleGroupLabel {
     q.includes("token")
     || q.includes("oracle")
     || q.includes("prover")
-    || q.includes("bridge")
   ) {
     return "On-chain services";
   }

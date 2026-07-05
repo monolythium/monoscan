@@ -21,7 +21,6 @@ import {
   SpendingPolicyPage,
   ClusterDirectoryPage,
   ProverMarketPage,
-  BridgePage,
   ChartersPage,
   ClusterServiceScoreCard,
 } from "./monoscan-surfaces";
@@ -118,7 +117,6 @@ export const NETWORK_NAV: ReadonlyArray<readonly [string, string]> = [
   ["#/charters", "Charters"],
   ["#/oracle", "Oracle"],
   ["#/prover-market", "Provers"],
-  ["#/bridge", "Bridge"],
   ["#/cluster-directory", "Directory"],
   ["#/diversity", "Diversity"],
   ["#/protocol", "Protocol"],
@@ -140,7 +138,6 @@ export const navRouteMatches = (h: string, route: string): boolean =>
   (h === "#/charters" && route.startsWith("#/charter")) ||
   (h === "#/oracle" && route.startsWith("#/oracle")) ||
   (h === "#/prover-market" && route.startsWith("#/prover")) ||
-  (h === "#/bridge" && route.startsWith("#/bridge")) ||
   (h === "#/cluster-directory" && route.startsWith("#/cluster-directory")) ||
   (h === "#/diversity" && route.startsWith("#/diversity")) ||
   (h === "#/protocol" && route.startsWith("#/protocol"));
@@ -2738,7 +2735,6 @@ const App = () => {
   else if (parts[0]==="cluster-directory" || parts[0]==="clusters-directory") page = <ClusterDirectoryPage go={go}/>;
   else if (parts[0]==="charters" || parts[0]==="charter") page = <ChartersPage go={go}/>;
   else if (parts[0]==="prover-market" || parts[0]==="prover") page = <ProverMarketPage go={go}/>;
-  else if (parts[0]==="bridge" || parts[0]==="bridges") page = <BridgePage go={go}/>;
   else if (parts[0]==="transactions") page = <TransactionsPage go={go}/>;
   else if (parts[0]==="wallets")    page = <WalletsPage go={go}/>;
   else if (parts[0]==="wallet")     page = <WalletPage addr={decodeURIComponent(parts[1]||"")} go={go}/>;

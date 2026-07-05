@@ -658,7 +658,6 @@ WALLETS.forEach((w: any) => {
  */
 
 import type {
-  BridgeRouteHealth,
   ClusterDirectory,
   ClusterDirectoryEntry,
   ClusterDiversityRollup,
@@ -887,36 +886,3 @@ export const PROVER_MARKET: ProverMarket = (() => {
   return { requests, bids, provers };
 })();
 
-/* ---- MB-2: bridge route health + circuit breaker ---- */
-export const BRIDGE_ROUTE_HEALTH: BridgeRouteHealth[] = (() => {
-  const ROUTES = [
-    { asset: "wETH", drainedHuman: 412, capHuman: 1000, window: 7200, breaker: "armed" as const },
-    { asset: "USDC", drainedHuman: 9120, capHuman: 10000, window: 7200, breaker: "armed" as const },
-    { asset: "wBTC", drainedHuman: 0, capHuman: 50, window: 14400, breaker: "paused" as const },
-    { asset: "LINK", drainedHuman: 1380, capHuman: 5000, window: 7200, breaker: "armed" as const },
-    { asset: "wMATIC", drainedHuman: 0, capHuman: 0, window: 7200, breaker: "disabled" as const },
-  ];
-  return ROUTES.map((r, i) => {
-    const cap = r.capHuman > 0 ? _lythoshi(r.capHuman) : null;
-    const drained = _lythoshi(r.drainedHuman);
-    const remaining =
-      cap !== null ? (BigInt(cap) - BigInt(drained)).toString() : null;
-    const proximity = cap !== null ? r.drainedHuman / r.capHuman : null;
-    return {
-      bridgeId: _hash(0xb1_0000 + i * 211).replace("…", "").padEnd(66, "0").slice(0, 66),
-      asset: r.asset,
-      drainedThisBucket: drained,
-      capPerWindow: cap,
-      remaining,
-      proximity,
-      windowBlocks: r.window,
-      breaker: r.breaker,
-      pausedAtBlock: r.breaker === "paused" ? 2_938_001 : null,
-      resumeCooldownBlocks: 1200,
-      pausedReason:
-        r.breaker === "paused"
-          ? _hash(0xbe_0000 + i).replace("…", "").padEnd(66, "0").slice(0, 66)
-          : null,
-    };
-  });
-})();

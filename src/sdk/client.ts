@@ -464,7 +464,6 @@ export const QK = {
   spendingPolicy: (addr: string) => ["mono", "address", addr, "spending-policy"] as const,
   clusterDirectory: () => ["mono", "clusters", "directory"] as const,
   proverMarket: () => ["mono", "prover-market"] as const,
-  bridgeRouteHealth: () => ["mono", "bridge", "route-health"] as const,
   // Component A (service-reward score) / Component H (cluster charter).
   clusterServiceScore: (id: number | string) => ["mono", "cluster", id, "service-score"] as const,
   clusterCharter: (id: number | string) => ["mono", "cluster", id, "charter"] as const,
