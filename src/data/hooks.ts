@@ -8206,7 +8206,6 @@ async function readLatestHeadFromWebSocket(): Promise<ChainHead | null> {
  * ========================================================================== */
 
 import {
-  BRIDGE_ROUTE_HEALTH,
   CLUSTER_DIRECTORY,
   CLUSTER_DIVERSITY,
   ORACLE_DASHBOARD,
@@ -8217,8 +8216,6 @@ import {
   diversityScoreFromView,
   normalizeHostingClass,
   NODE_REGISTRY_CLUSTER_CHARTER_SHARE_DENOM_BPS,
-  type BridgeBreakerState,
-  type BridgeRouteHealth,
   type CharterDirectory,
   type CharterMemberShare,
   type ClusterCharter,
@@ -8240,7 +8237,6 @@ import {
 } from "../sdk/surfaces";
 import type {
   ActiveCharterView,
-  BridgeHealthRecord,
   OracleFeedConfig,
   OracleLatestPrice,
   OracleSignerRow,
@@ -8721,77 +8717,6 @@ export function useProverMarket() {
         return { requests, bids, provers: [] };
       } catch {
         return MONOSCAN_LIVE_ONLY ? { requests: [], bids: [], provers: [] } : PROVER_MARKET;
-      }
-    },
-    staleTime: 30_000,
-  });
-}
-
-/* ----------------------------- MB-2 bridge health ------------------------- */
-
-function bridgeRouteFromRecord(
-  record: BridgeHealthRecord,
-  drained: string | null,
-  asset: string,
-): BridgeRouteHealth {
-  const cb = record.circuitBreaker;
-  const cap = nonZeroOrNull(toDecimalString(cb.defaultDrainCapPerWindow));
-  const drainedDec = toDecimalString(drained) ?? "0";
-  let remaining: string | null = null;
-  let proximity: number | null = null;
-  if (cap !== null) {
-    const capBig = BigInt(cap);
-    const drainedBig = BigInt(drainedDec);
-    const rem = capBig > drainedBig ? capBig - drainedBig : 0n;
-    remaining = rem.toString(10);
-    proximity = capBig > 0n ? Math.min(1, Number((drainedBig * 10000n) / capBig) / 10000) : null;
-  }
-  const breaker: BridgeBreakerState =
-    cap === null ? "disabled" : cb.paused ? "paused" : "armed";
-  return {
-    bridgeId: record.bridgeId,
-    asset,
-    drainedThisBucket: drainedDec,
-    capPerWindow: cap,
-    remaining,
-    proximity,
-    windowBlocks: cb.defaultDrainWindowBlocks,
-    breaker,
-    pausedAtBlock: cb.pausedAtBlock,
-    resumeCooldownBlocks: cb.resumeCooldownBlocks,
-    pausedReason: null,
-  };
-}
-
-/**
- * MB-2 — per-route bridge health: drain-cap proximity + circuit-breaker state.
- *
- * Live: `lyth_bridgeHealth` (the paged global bridge set; each record carries
- * the circuit-breaker posture). The bridge id alone does not name the wrapped
-   * asset, so the rendered `asset` falls back to a short bridge-id label.
- */
-export function useBridgeRouteHealth() {
-  return useQuery<BridgeRouteHealth[] | null>({
-    queryKey: QK.bridgeRouteHealth(),
-    queryFn: async () => {
-      if (!isRpcConfigured()) return MONOSCAN_LIVE_ONLY ? [] : BRIDGE_ROUTE_HEALTH;
-      try {
-        const rpc = getRpcClient();
-        const health = await rpc.lythBridgeHealth(null, 50);
-        const records = health.records ?? [];
-        // Live bridge-health read succeeded but no routes are registered —
-        // render the real empty state, never the fixture routes.
-        if (records.length === 0) return [];
-        return records.map((record) => {
-          const assetLabel = `${record.bridgeId.slice(0, 10)}…`;
-          // `lyth_bridgeHealth` carries the bridge-default cap/window + breaker
-          // posture; the live per-asset drain bucket needs a wrapped-asset id
-          // (`lyth_bridgeDrainStatus`) that the health page does not name, so
-          // the rendered bucket starts at 0 and shows the bridge-default cap.
-          return bridgeRouteFromRecord(record, "0", assetLabel);
-        });
-      } catch {
-        return MONOSCAN_LIVE_ONLY ? [] : BRIDGE_ROUTE_HEALTH;
       }
     },
     staleTime: 30_000,

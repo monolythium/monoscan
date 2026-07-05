@@ -11,7 +11,6 @@
                                                   #/policy/:addr; SpendingPolicyCard)
      - MB-5  Cluster directory                   (#/cluster-directory)
      - MB-4  Prover market                       (#/prover-market)
-     - MB-2  Bridge health + circuit breaker     (#/bridge, BridgeHealthCard)
 
    Transparency posture: monoscan renders neutral, factual chain data. No
    editorialised verdicts beyond on-chain risk labels — operator fees and
@@ -23,7 +22,6 @@ import { LYTHOSHI_PER_LYTH } from "@monolythium/core-sdk";
 import { Card } from "./primitives";
 import { fmtAddr, fmtAddrShort, fmtHashShort } from "./sdk/format";
 import {
-  useBridgeRouteHealth,
   useCharterDirectory,
   useClusterCharter,
   useClusterDirectory,
@@ -40,8 +38,6 @@ import {
   NODE_REGISTRY_CLUSTER_CHARTER_SHARE_DENOM_BPS,
   PROVER_BOND_MIN_LYTH,
   PROVER_FEE_FLOOR_LYTH,
-  type BridgeBreakerState,
-  type BridgeRouteHealth,
   type ClusterCharter,
   type ClusterFormationStatus,
   type ClusterServiceScore,
@@ -913,130 +909,6 @@ const ProverMarketPage = ({ go: _go }: any) => {
 };
 
 /* ========================================================================== */
-/* MB-2 — Bridge health + circuit breaker                                     */
-/* ========================================================================== */
-
-function breakerTone(state: BridgeBreakerState): "ok" | "warn" | "err" | "neutral" {
-  return state === "armed" ? "ok" : state === "paused" ? "err" : "neutral";
-}
-
-/**
- * MB-2 bridge health card: per-route drain-cap proximity + circuit-breaker
- * state, breaker rendered as a chromatic halo. Reusable on any bridge view.
- */
-export const BridgeHealthCard = ({ routes }: { routes: readonly BridgeRouteHealth[] }) => {
-  if (routes.length === 0) return null;
-  return (
-    <Card title="Route health + circuit breaker" right={<span className="cap">MB-2</span>}>
-      <div className="surface-table-wrap">
-        <table className="ms-table surface-table">
-          <thead>
-            <tr>
-              <th>Route</th><th>Breaker</th><th>Drain cap (window)</th><th style={{ textAlign: "right" }}>Remaining</th><th>Cooldown</th>
-            </tr>
-          </thead>
-          <tbody>
-            {routes.map((r) => {
-              const prox = r.proximity;
-              const proxTone = prox === null ? "neutral" : prox >= 0.9 ? "err" : prox >= 0.6 ? "warn" : "ok";
-              return (
-                <tr key={`${r.bridgeId}-${r.asset}`}>
-                  <td className="mono surface-code">
-                    <span className="surface-strong">{r.asset}</span>
-                    <div className="surface-muted">{fmtHashShort(r.bridgeId, 10, 4)}</div>
-                  </td>
-                  <td>
-                    <Halo tone={breakerTone(r.breaker)} label={r.breaker}/>
-                    {r.breaker === "paused" && r.pausedAtBlock !== null && (
-                      <div className="mono surface-muted surface-row-note">
-                        paused #{r.pausedAtBlock.toLocaleString()}
-                      </div>
-                    )}
-                  </td>
-                  <td className="surface-cap-cell">
-                    {r.capPerWindow !== null ? (
-                      <>
-                        <div className="mono surface-cap-cell__amount">
-                          {fmtLyth(r.drainedThisBucket)} / {fmtLyth(r.capPerWindow)}
-                        </div>
-                        <MeterBar frac={prox ?? 0} tone={proxTone === "neutral" ? "gold" : proxTone}/>
-                        <div className="mono surface-muted">
-                          {prox !== null ? `${(prox * 100).toFixed(1)}% drained` : ""} · window {r.windowBlocks.toLocaleString()} blocks
-                        </div>
-                      </>
-                    ) : (
-                      <span className="mono surface-muted">no drain cap</span>
-                    )}
-                  </td>
-                  <td className="mono num surface-value-right">{r.remaining !== null ? fmtLyth(r.remaining) : "—"}</td>
-                  <td className="mono num surface-code surface-muted">{r.resumeCooldownBlocks.toLocaleString()} blk</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  );
-};
-
-const BridgePage = ({ go: _go }: any) => {
-  const q = useBridgeRouteHealth();
-  const routes = q.data ?? [];
-  const paused = routes.filter((r) => r.breaker === "paused").length;
-  const armed = routes.filter((r) => r.breaker === "armed").length;
-  const nearCap = routes.filter((r) => (r.proximity ?? 0) >= 0.9).length;
-  const cappedRoutes = routes.filter((r) => r.capPerWindow !== null);
-  const maxProximity = cappedRoutes.reduce((max, r) => Math.max(max, r.proximity ?? 0), 0);
-  const avgProximity = cappedRoutes.length ? cappedRoutes.reduce((sum, r) => sum + (r.proximity ?? 0), 0) / cappedRoutes.length : 0;
-  const sortedRoutes = [...routes].sort((a, b) => (b.proximity ?? -1) - (a.proximity ?? -1));
-  return (
-    <div className="ms-page ms-surface-page ms-bridge-page">
-      <SurfaceHero
-        eyebrow="MB-2 · route capacity"
-        title="Bridge health"
-        body="Per-route drain-cap proximity and circuit-breaker state for on-chain bridge routes. Each asset route drains against a block-window cap; a tripped breaker pauses claims until the cooldown clears."
-      >
-        <SurfaceMetric
-          label="Capacity used"
-          value={cappedRoutes.length ? intPct(avgProximity) : "—"}
-          sub={`${cappedRoutes.length}/${routes.length} routes capped · max ${intPct(maxProximity)}`}
-          tone={!cappedRoutes.length ? "neutral" : maxProximity >= 0.9 ? "err" : maxProximity >= 0.6 ? "warn" : "ok"}
-          meter={<SurfaceMeter frac={avgProximity} tone={!cappedRoutes.length ? "neutral" : maxProximity >= 0.9 ? "err" : maxProximity >= 0.6 ? "warn" : "ok"}/>}
-        />
-        <div className="surface-route-list">
-          {sortedRoutes.slice(0, 5).map((r) => {
-            const proxTone = r.proximity === null ? "neutral" : r.proximity >= 0.9 ? "err" : r.proximity >= 0.6 ? "warn" : "ok";
-            return (
-              <SurfaceMeter
-                key={`${r.bridgeId}-${r.asset}`}
-                frac={r.proximity}
-                tone={proxTone}
-                label={`${r.asset} · ${r.breaker}`}
-                value={r.proximity !== null ? intPct(r.proximity) : "uncapped"}
-              />
-            );
-          })}
-        </div>
-      </SurfaceHero>
-      <section className="surface-metrics">
-        <SurfaceMetric label="Routes" value={`${routes.length}`} sub="route health" tone="neutral"/>
-        <SurfaceMetric label="Armed" value={`${armed}`} sub="breaker live" tone="ok"/>
-        <SurfaceMetric label="Paused" value={`${paused}`} sub="breaker tripped" tone={paused ? "err" : "neutral"}/>
-        <SurfaceMetric label="Near cap" value={`${nearCap}`} sub=">= 90% drained" tone={nearCap ? "err" : "neutral"}/>
-      </section>
-      {routes.length ? (
-        <BridgeHealthCard routes={routes}/>
-      ) : (
-        <Card title="Route health + circuit breaker" right={<span className="cap">MB-2</span>}>
-          <SurfaceEmpty loading={q.isLoading} empty="no bridge routes reported by this peer"/>
-        </Card>
-      )}
-    </div>
-  );
-};
-
-/* ========================================================================== */
 /* Component A — per-cluster service-reward score                             */
 /* ========================================================================== */
 
@@ -1265,6 +1137,5 @@ export {
   SpendingPolicyPage,
   ClusterDirectoryPage,
   ProverMarketPage,
-  BridgePage,
   ChartersPage,
 };

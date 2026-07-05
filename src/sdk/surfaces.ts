@@ -1,17 +1,16 @@
 /**
- * Monoscan SDK seam — v5 explorer surfaces (PF-6, MB-6, PF-4, MB-5, MB-4, MB-2).
+ * Monoscan SDK seam — v5 explorer surfaces (PF-6, MB-6, PF-4, MB-5, MB-4).
  *
- * `@monolythium/core-sdk` 0.3.10 ships the real read types + `lyth_*` methods
- * for every v5 surface, so this seam now re-exports the SDK's published shapes
+ * `@monolythium/core-sdk` ships the real read types + `lyth_*` methods for
+ * every v5 surface, so this seam now re-exports the SDK's published shapes
  * and defines the explorer-facing **view-models** the page components render
  * from. The hooks in `data/hooks.ts` assemble these view-models from the live
  * SDK calls (`lyth_getClusterDiversity`, `lyth_oracleSigners`/`Writers`/
  * `LatestPrice`/`FeedConfig`, `lyth_getSpendingPolicy`, `lyth_clusterDirectory`/
  * `clusterStatus`, `lyth_getProofRequest`/`listProofRequests`/`getProverBids`/
- * `proverMarketStatus`, `lyth_operatorRouterConfig`/`operatorFeeConfig`,
- * `lyth_bridgeHealth`/`bridgeDrainStatus`), falling back to `data/fallback.ts`
- * fixtures or an empty/loading state when the chain or a projection is
- * unavailable.
+ * `proverMarketStatus`, `lyth_operatorRouterConfig`/`operatorFeeConfig`),
+ * falling back to `data/fallback.ts` fixtures or an empty/loading state when
+ * the chain or a projection is unavailable.
  *
  * Reconciliation contract: where the SDK exports a type, the SDK wins. The
  * view-models below adapt the SDK response shapes into the aggregate the
@@ -28,8 +27,6 @@
  *           ClusterStatusResponse (no roster/anchor in the directory page).
  *   - MB-4  ProofRequestRow / ProofRequestView / ProverBidView /
  *           ProverMarketStatusResponse (`feeFloor` is on-chain `0x`-hex).
- *   - MB-2  BridgeHealthRecord / BridgeDrainStatus (paged global bridge set;
- *           per-route drain bucket is a separate call).
  */
 
 /* ========================================================================== */
@@ -73,12 +70,6 @@ export type {
   // operator router
   OperatorRouterConfig,
   OperatorFeeConfig,
-  // MB-2
-  BridgeHealthRecord,
-  BridgeHealthResponse,
-  BridgeCircuitBreakerFields,
-  BridgeDrainStatus,
-  BridgeDrainCap,
 } from "@monolythium/core-sdk";
 
 export {
@@ -406,45 +397,6 @@ export interface ProverMarket {
   bids: ProverBid[];
   /** Registered provers. */
   provers: RegisteredProver[];
-}
-
-/* ========================================================================== */
-/* MB-2 — Bridge health + circuit breaker (view-model)                        */
-/* ========================================================================== */
-
-/** Circuit-breaker state for a bridge route (MB-2). */
-export type BridgeBreakerState = "armed" | "paused" | "disabled";
-
-/**
- * Per-route drain-cap + circuit-breaker health as rendered (MB-2 view-model).
- * Assembled from `lyth_bridgeHealth` (per-bridge circuit-breaker posture) +
- * `lyth_bridgeDrainStatus` (per-route live drain bucket). Amounts here are raw
- * atomic-unit strings (the bridge serves them as `0x`-hex uint256; the adapter
- * decimalizes them).
- */
-export interface BridgeRouteHealth {
-  /** 32-byte hex bridge id. */
-  bridgeId: string;
-  /** Wrapped asset the cap applies to (bech32m / symbol). */
-  asset: string;
-  /** Drained this window (raw atomic units). */
-  drainedThisBucket: string;
-  /** Cap per window (raw atomic units); `null` = no cap configured. */
-  capPerWindow: string | null;
-  /** Remaining headroom before the cap trips (raw atomic units). */
-  remaining: string | null;
-  /** Fraction of the cap consumed this window (0..1); `null` when no cap. */
-  proximity: number | null;
-  /** Length of the drain window in protocore blocks. */
-  windowBlocks: number;
-  /** Circuit-breaker state. */
-  breaker: BridgeBreakerState;
-  /** Block at which the breaker was paused; `null` when armed. */
-  pausedAtBlock: number | null;
-  /** Resume cooldown after a pause, in protocore blocks. */
-  resumeCooldownBlocks: number;
-  /** Reason hash carried by the last `BridgePaused` event; `null` if armed. */
-  pausedReason: string | null;
 }
 
 /* ========================================================================== */

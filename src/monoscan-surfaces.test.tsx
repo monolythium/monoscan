@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BridgeHealthCard, ServiceScoreCard, SpendingPolicyCard } from "./monoscan-surfaces";
+import { ServiceScoreCard, SpendingPolicyCard } from "./monoscan-surfaces";
 import {
-  BRIDGE_ROUTE_HEALTH,
   CLUSTER_DIRECTORY,
   CLUSTER_DIVERSITY,
   ORACLE_DASHBOARD,
@@ -17,7 +16,6 @@ import {
   DIVERSITY_SCORE_MAX,
   PROVER_BOND_MIN_LYTH,
   PROVER_FEE_FLOOR_LYTH,
-  type BridgeRouteHealth,
   type ClusterServiceScore,
   type ServiceScoreTerm,
   type SpendingPolicyDimensions,
@@ -126,26 +124,6 @@ describe("MB-4 prover market fixture", () => {
   });
 });
 
-describe("MB-2 bridge route health fixture", () => {
-  it("remaining + proximity are consistent with the cap", () => {
-    for (const r of BRIDGE_ROUTE_HEALTH) {
-      expect(["armed", "paused", "disabled"]).toContain(r.breaker);
-      if (r.capPerWindow !== null) {
-        const cap = BigInt(r.capPerWindow);
-        const drained = BigInt(r.drainedThisBucket);
-        expect(BigInt(r.remaining ?? "0")).toBe(cap - drained);
-        expect(r.proximity).not.toBeNull();
-      } else {
-        expect(r.remaining).toBeNull();
-        expect(r.proximity).toBeNull();
-      }
-      if (r.breaker === "paused") {
-        expect(r.pausedAtBlock).not.toBeNull();
-      }
-    }
-  });
-});
-
 /* -------------------------------------------------------------------------- */
 /* Component rendering (SSR)                                                   */
 /* -------------------------------------------------------------------------- */
@@ -177,21 +155,6 @@ describe("SpendingPolicyCard (PF-4)", () => {
     const html = render(<SpendingPolicyCard policy={open} />);
     expect(html).toContain("any hour");
     expect(html).toContain("any category");
-  });
-});
-
-describe("BridgeHealthCard (MB-2)", () => {
-  it("renders breaker state and drain-cap proximity", () => {
-    const html = render(<BridgeHealthCard routes={BRIDGE_ROUTE_HEALTH} />);
-    expect(html).toContain("circuit breaker");
-    expect(html).toContain("drained");
-    expect(html).toContain("armed");
-    // A paused route surfaces its paused-at block.
-    expect(html).toContain("paused");
-  });
-
-  it("renders nothing for an empty route list", () => {
-    expect(render(<BridgeHealthCard routes={[] as BridgeRouteHealth[]} />)).toBe("");
   });
 });
 
@@ -240,12 +203,11 @@ describe("ServiceScoreCard (Component A — service-reward model)", () => {
 /* -------------------------------------------------------------------------- */
 
 describe("NL router — new surfaces", () => {
-  it("matches oracle / prover / directory / diversity / bridge / operator fee", () => {
+  it("matches oracle / prover / directory / diversity / operator fee", () => {
     expect(matchQuery("show the oracle feeds")?.template).toBe("oracle");
     expect(matchQuery("open the prover market")?.template).toBe("prover");
     expect(matchQuery("cluster directory")?.template).toBe("directory");
     expect(matchQuery("how diverse are the clusters")?.template).toBe("diversity");
-    expect(matchQuery("bridge circuit breaker status")?.template).toBe("bridge");
     expect(matchQuery("what is the operator fee")?.template).toBe("operatorFee");
   });
 

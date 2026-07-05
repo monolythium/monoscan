@@ -29,9 +29,9 @@ describe("primary navigation IA", () => {
     ]);
   });
 
-  it("groups exactly the 7 specialized surfaces under Network", () => {
+  it("groups exactly the 6 specialized surfaces under Network", () => {
     expect(networkLabels).toEqual([
-      "Charters", "Oracle", "Provers", "Bridge", "Directory", "Diversity", "Protocol",
+      "Charters", "Oracle", "Provers", "Directory", "Diversity", "Protocol",
     ]);
   });
 
@@ -80,7 +80,7 @@ describe("navRouteMatches — active-state wiring", () => {
 
   it("does not cross-light unrelated tabs", () => {
     expect(navRouteMatches("#/markets", "#/wallets")).toBe(false);
-    expect(navRouteMatches("#/oracle", "#/bridge")).toBe(false);
+    expect(navRouteMatches("#/oracle", "#/prover-market")).toBe(false);
   });
 });
 

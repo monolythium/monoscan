@@ -27,7 +27,7 @@ interface Match {
     | "gaps"
     | "tokens"
     | "cluster"
-    // New-surface navigational templates (PF-6 / MB-6 / PF-4 / MB-5 / MB-4 / MB-2).
+    // New-surface navigational templates (PF-6 / MB-6 / PF-4 / MB-5 / MB-4).
     // These resolve to a factual answer that names the route; the surfaces
     // render the live data themselves. No tool fan-out yet — the NL tool
     // catalog gains typed tools in the @monolythium/core-sdk 0.3.10 pass.
@@ -35,7 +35,6 @@ interface Match {
     | "prover"
     | "directory"
     | "diversity"
-    | "bridge"
     | "operatorFee";
   args: Record<string, string | number>;
 }
@@ -94,10 +93,6 @@ export function matchQuery(q: string): Match | null {
   // Node diversity (PF-6).
   if (/\bdivers\w*\b/.test(ql) || /\basn\b/.test(ql) || /correlated\s+failure/.test(ql)) {
     return { template: "diversity", args: {} };
-  }
-  // Bridge health + circuit breaker (MB-2).
-  if (/\bbridge[s]?\b/.test(ql) || /circuit\s+breaker/.test(ql) || /drain\s+cap/.test(ql)) {
-    return { template: "bridge", args: {} };
   }
 
   // 4) "Find tokens matching MONO" / "search tokens X" / "tokens like X"
@@ -319,16 +314,6 @@ function explainDiversity(): string {
   ].join("\n");
 }
 
-function explainBridge(): string {
-  return [
-    "**Bridge health** — open `#/bridge`.",
-    "",
-    "Per-route drain-cap proximity (drained vs cap-per-window) plus circuit-breaker",
-    "state. The breaker pauses claims when a route's window cap is crossed, then",
-    "waits out a resume cooldown before it re-arms.",
-  ].join("\n");
-}
-
 function explainOperatorFee(): string {
   return [
     "**Operator fees** — monoscan is the neutral transparency surface for the",
@@ -436,10 +421,6 @@ export async function ask(
     }
     case "diversity": {
       explanation = explainDiversity();
-      break;
-    }
-    case "bridge": {
-      explanation = explainBridge();
       break;
     }
     case "operatorFee": {

@@ -58,5 +58,4 @@ export const SAMPLE_QUERIES: string[] = [
   "Show the oracle feeds",
   "Open the prover market",
   "How diverse are the clusters?",
-  "Bridge circuit-breaker status",
 ];
